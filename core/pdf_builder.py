@@ -55,8 +55,8 @@ class BuildOptions:
     year: int
     edition_id: str  # 'pastoral' | 'business' | 'highschool' | 'university'
     output_path: str
-    owner_name: str = ""
-    org_name: str = ""
+    owner_name: Optional[str] = None  # None = 에디션 기본값, "" = 저자 이름 비워두기, "홍길동" = 지정 이름
+    org_name: Optional[str] = None  # None = 에디션 기본값, "" = 소속 비워두기, "늘행복한교회" = 지정 소속
     week_start: str = "auto"  # 'auto' | 'sun' | 'mon'
 
 
@@ -86,8 +86,12 @@ class ThreePBinderPDFBuilder:
         self.week_start = (
             self.edition.default_week_start if options.week_start == "auto" else options.week_start
         )
-        self.owner_name = (options.owner_name or self.edition.default_owner).strip()
-        self.org_name = (options.org_name or self.edition.default_org).strip()
+        self.owner_name = (
+            self.edition.default_owner if options.owner_name is None else options.owner_name
+        ).strip()
+        self.org_name = (
+            self.edition.default_org if options.org_name is None else options.org_name
+        ).strip()
         self.owner_footer = (
             f"나는 이 바인더의 저자 {self.owner_name} 입니다."
             if self.owner_name

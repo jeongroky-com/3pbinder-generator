@@ -36,12 +36,19 @@
 
 ---
 
-## 4. 명령줄(CLI) 고속 생성 (매년 일괄 생성용)
+## 4. 명령줄(CLI) 고속 생성 (매년 일괄 / 단독 / 저자명 비움 생성)
 
 ```bash
-# 예: 2028년 4종 전체 생성 및 자동 검증
-.venv/bin/python cli.py --year 2028 --edition all --out-dir ./output_2028 --verify
+# 예 1: 2028년 4종 전체 생성 (저자 이름 비워둔 공용/배포용)
+.venv/bin/python cli.py --year 2028 --edition all --blank-owner --out-dir ./output_2028 --verify
 
-# 예: 2029년 목회자용만 맞춤 이름으로 생성
-.venv/bin/python cli.py --year 2029 --edition pastoral --owner "이정록 목사" --org "늘행복한교회" --verify
+# 예 2: 2027년 목회자용만 단독 생성 (저자 이름 지정)
+.venv/bin/python cli.py --year 2027 --edition pastoral --owner "이정록 목사" --org "늘행복한교회" --verify
+
+# 예 3: 2027년 대학생용만 단독 생성 (저자 이름 비움)
+.venv/bin/python cli.py --year 2027 --edition university --blank-owner --verify
 ```
+
+### GUI 앱 주요 옵션 (`gui_app.py`)
+- **저자 이름 비워두기 / 직접 지정**: 공용·선물용으로 저자 이름을 완전히 비우거나, 4종에 공통 이름을 일괄 적용하거나, 각 에디션별로 서로 다른 저자 이름·소속을 따로 지정할 수 있습니다.
+- **개별 [단독 생성] & 일괄 생성**: 4개 에디션(목회자용·일반용·고등학생용·대학생용) 각 줄의 **`단독 생성`** 버튼으로 원하는 1종만 즉시 만들거나, 체크박스로 원하는 조합(1~4종)을 선택해 한꺼번에 생성할 수 있습니다.

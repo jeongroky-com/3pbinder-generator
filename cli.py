@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Optional
 
 BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
@@ -30,8 +31,28 @@ def main() -> int:
         default="all",
         help="생성할 에디션 (all | pastoral | business | highschool | university)",
     )
-    parser.add_argument("--owner", type=str, default="", help="바인더 소유자 이름 (비우면 에디션 기본값)")
-    parser.add_argument("--org", type=str, default="", help="교회/회사/학교명 (비우면 에디션 기본값)")
+    parser.add_argument(
+        "--owner",
+        type=str,
+        default=None,
+        help='바인더 저자 이름 (미지정 시 에디션 기본값, "" 또는 --blank-owner 시 저자 이름 비워두기)',
+    )
+    parser.add_argument(
+        "--blank-owner",
+        action="store_true",
+        help="저자 이름을 완전히 비워둔 배포용 PDF 생성",
+    )
+    parser.add_argument(
+        "--org",
+        type=str,
+        default=None,
+        help='교회/회사/학교명 (미지정 시 에디션 기본값, "" 또는 --blank-org 시 비워두기)',
+    )
+    parser.add_argument(
+        "--blank-org",
+        action="store_true",
+        help="소속(교회/회사/학교명)을 비워둠",
+    )
     parser.add_argument(
         "--week-start",
         choices=["auto", "sun", "mon"],
@@ -51,11 +72,12 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     targets = EDITION_ORDER if args.edition == "all" else [args.edition]
 
-    reports = []
     for eid in targets:
         ed = EDITIONS[eid]
-        owner = args.owner if args.owner else ed.default_owner
-        fname = default_filename(args.year, eid, owner)
+        owner_val: Optional[str] = "" if args.blank_owner else args.owner
+        org_val: Optional[str] = "" if args.blank_org else args.org
+        effective_owner = (ed.default_owner if owner_val is None else owner_val).strip()
+        fname = default_filename(args.year, eid, effective_owner)
         out_path = out_dir / fname
         print(f"\n▶ 생성 시작: {fname}")
         res = generate_binder_pdf(
@@ -63,15 +85,14 @@ def main() -> int:
                 year=args.year,
                 edition_id=eid,
                 output_path=str(out_path),
-                owner_name=owner,
-                org_name=args.org,
+                owner_name=owner_val,
+                org_name=org_val,
                 week_start=args.week_start,
             ),
             progress_cb=lambda r, m: print(f"  [{int(r*100):3d}%] {m}") if r in (0.03, 0.42, 1.0) else None,
         )
         if args.verify:
             rep = verify_pdf_integrity(res.output_path, args.year)
-            reports.append(rep)
             print("  ✓ 검증 결과:", json.dumps(rep, ensure_ascii=False))
         else:
             print(f"  ✓ 완료: {res.total_pages}p, 링크 {res.total_links:,}개, {res.file_size_bytes / 1048576:.2f} MB")
