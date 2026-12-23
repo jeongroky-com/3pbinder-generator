@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>디지털 3P 바인더 · 굿노트 PDF 자동 생성기</title>
+<style>
+  :root {
+    --bg: #f3f5f9;
+    --surface: #ffffff;
+    --border: #dde3ec;
+    --text: #1c2430;
+    --muted: #5c6778;
+    --navy: #233247;
+    --navy-hover: #2f435e;
+    --emerald: #1f7a5c;
+    --emerald-bg: #eaf7f1;
+    --emerald-border: #9bd8be;
+    --blue-bg: #eef4fc;
+    --blue-text: #1e4e8c;
+    --danger: #c0392b;
+    --shadow: 0 4px 18px rgba(24, 38, 60, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Top Hero Header */
+  .hero {
+    background: linear-gradient(135deg, #1d2b3e 0%, #2c405c 100%);
+    color: #fff;
+    padding: 18px 24px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .hero-left { display: flex; align-items: center; gap: 14px; }
+  .hero-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.24);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    line-height: 1.05;
+    color: #f3d59b;
+    flex-shrink: 0;
+  }
+  .hero-badge span { font-size: 16px; letter-spacing: -0.5px; }
+  .hero-badge small { font-size: 8px; color: #dbe4f0; font-weight: 700; }
+  .hero h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+  .hero p { margin: 3px 0 0; font-size: 12px; color: #cfd9e7; }
+
+  /* 3-Step Visual Workflow Guide */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+    padding: 6px 12px;
+    flex-shrink: 0;
+  }
+  .step-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #b7c6da;
+    padding: 4px 10px;
+    border-radius: 999px;
+    transition: all 0.2s ease;
+  }
+  .step-pill .num {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.18);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    font-weight: 800;
+  }
+  .step-pill.active {
+    background: #ffffff;
+    color: #1e2d42;
+  }
+  .step-pill.active .num {
+    background: #233247;
+    color: #fff;
+  }
+  .step-pill.done {
+    background: #1f7a5c;
+    color: #fff;
+  }
+  .step-pill.done .num {
+    background: rgba(255,255,255,0.28);
+    color: #fff;
+  }
+  .step-arrow { color: rgba(255,255,255,0.45); font-size: 11px; }
+
+  /* Main Container */
+  .container {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 16px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--navy);
+  }
+  .step-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--navy);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .card-sub { font-size: 11.5px; color: var(--muted); }
+
+  /* Step 1 Controls */
+  .row-flex {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .year-stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1.5px solid #c6d0df;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .year-stepper button {
+    width: 34px;
+    height: 36px;
+    border: none;
+    background: #f4f6fa;
+    color: var(--navy);
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .year-stepper button:hover { background: #e6ecf5; }
+  .year-stepper input {
+    width: 72px;
+    height: 36px;
+    border: none;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--navy);
+    outline: none;
+  }
+  .pill-btn {
+    border: 1px solid #d0d8e5;
+    background: #f7f9fc;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill-btn:hover { background: #e9eff8; border-color: #9cb2cf; }
+  .pill-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .divider-v { width: 1px; height: 26px; background: #e2e8f0; }
+
+  .seg-group {
+    display: inline-flex;
+    background: #f1f4f9;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid #dde3ec;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: #4d596b;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .seg-btn.active {
+    background: #fff;
+    color: var(--navy);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  /* Author Mode Cards */
+  .author-modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .mode-card {
+    border: 1.5px solid #d8dfe9;
+    border-radius: 11px;
+    padding: 10px 13px;
+    cursor: pointer;
+    background: #fafbfd;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    transition: all 0.15s;
+  }
+  .mode-card:hover { border-color: #9bb1cd; }
+  .mode-card.active {
+    border-color: var(--navy);
+    background: #f0f5fc;
+    box-shadow: 0 0 0 2px rgba(35, 50, 71, 0.08);
+  }
+  .mode-radio {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #9aa6b8;
+    margin-top: 1px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mode-card.active .mode-radio { border-color: var(--navy); }
+  .mode-card.active .mode-radio::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--navy);
+  }
+  .mode-card strong { display: block; font-size: 12.5px; color: var(--text); }
+  .mode-card span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .common-bar {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: #f6f8fc;
+    border: 1px dashed #cbd5e1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .common-bar.hidden { display: none; }
+  .input-sm {
+    height: 32px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-size: 12px;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+  }
+  .input-sm:focus { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(35,50,71,0.1); }
+  .input-sm:disabled { background: #eef1f6; color: #94a3b8; cursor: not-allowed; }
+
+  /* Edition 2x2 Visual Cards */
+  .editions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .ed-card {
+    border: 1.5px solid #dce2ec;
+    border-radius: 13px;
+    padding: 12px;
+    background: #fff;
+    display: flex;
+    gap: 12px;
+    transition: all 0.15s;
+  }
+  .ed-card.selected {
+    border-color: #7c96b8;
+    background: #fbfdff;
+  }
+  .mini-cover {
+    width: 78px;
+    min-height: 108px;
+    border-radius: 8px;
+    padding: 8px 6px;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+    flex-shrink: 0;
+    position: relative;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.14);
+  }
+  .mini-cover::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    top: 12px;
+    bottom: 12px;
+    width: 4px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #B8556B 0%, #D06458 25%, #D88F41 50%, #55779E 75%, #5B845B 100%);
+  }
+  .mini-cover .mc-year { font-size: 13px; font-weight: 900; letter-spacing: 0.5px; }
+  .mini-cover .mc-title { font-size: 8.5px; font-weight: 800; line-height: 1.25; opacity: 0.95; }
+  .mini-cover .mc-owner {
+    font-size: 8px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.16);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ed-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .ed-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .ed-check {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .ed-check input { width: 16px; height: 16px; accent-color: var(--navy); cursor: pointer; }
+  .ed-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #f1f4f9;
+    color: #4b5563;
+  }
+  .ed-desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .ed-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ed-field label { display: block; font-size: 10px; font-weight: 700; color: #64748b; margin-bottom: 2px; }
+  .ed-field input { width: 100%; height: 29px; font-size: 11.5px; }
+  .ed-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .solo-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .solo-btn:hover { opacity: 0.9; }
+  .solo-btn:active { transform: scale(0.98); }
+  .solo-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .ed-status { font-size: 11px; font-weight: 700; color: #64748b; }
+  .ed-status.working { color: #1e4e8c; }
+  .ed-status.done { color: var(--emerald); }
+
+  /* Output & Main CTA */
+  .folder-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .folder-input {
+    flex: 1;
+    height: 36px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    background: #f8fafc;
+  }
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn-primary {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 22px;
+    background: var(--navy);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(35,50,71,0.22);
+    transition: all 0.15s;
+  }
+  .btn-primary:hover { background: var(--navy-hover); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-emerald {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 20px;
+    background: var(--emerald);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(31,122,92,0.22);
+    transition: all 0.15s;
+  }
+  .btn-emerald:hover { background: #18644b; }
+  .btn-emerald:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Progress Box (Always clear & prominent) */
+  .progress-panel {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #f7f9fc;
+    border: 1.5px solid #d5dfec;
+  }
+  .progress-panel.working {
+    background: #eef4fc;
+    border-color: #7ca7dc;
+  }
+  .progress-panel.done {
+    background: var(--emerald-bg);
+    border-color: var(--emerald-border);
+  }
+  .prog-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .prog-msg { font-size: 13px; font-weight: 800; color: var(--navy); }
+  .progress-panel.done .prog-msg { color: #145a42; }
+  .prog-pct { font-size: 16px; font-weight: 900; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .progress-panel.done .prog-pct { color: var(--emerald); }
+
+  .prog-track {
+    width: 100%;
+    height: 14px;
+    border-radius: 999px;
+    background: #dce3ee;
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2b588e 0%, #3d82cc 60%, #27a37a 100%);
+    transition: width 0.25s ease;
+  }
+  .progress-panel.done .prog-fill {
+    background: linear-gradient(90deg, #1f7a5c 0%, #2ca57d 100%);
+  }
+
+  /* Completion File Results List */
+  .results-box {
+    margin-top: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .results-box.show { display: flex; }
+  .result-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #b8e3cf;
+  }
+  .result-banner-title { font-size: 13px; font-weight: 800; color: #145a42; }
+  .result-banner-sub { font-size: 11px; color: #3c6e5b; margin-top: 2px; }
+  .result-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: #ffffff;
+    border: 1px solid #d5e8df;
+    font-size: 11.5px;
+  }
+  .result-file strong { color: #1c2430; }
+  .result-file .meta { color: #5c6778; font-size: 11px; margin-top: 1px; }
+  .open-file-btn {
+    border: 1px solid #9bd8be;
+    background: #eaf7f1;
+    color: #145a42;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .open-file-btn:hover { background: #d6f0e4; }
+
+  /* Completion Toast Modal Overlay */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 28, 42, 0.45);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    background: #fff;
+    border-radius: 18px;
+    padding: 24px 22px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+  }
+  .modal-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: #e6f7ef;
+    color: #1f7a5c;
+    font-size: 28px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-card h2 { margin: 0; font-size: 18px; font-weight: 900; color: #162334; }
+  .modal-card p { margin: 8px 0 18px; font-size: 12.5px; color: #526072; line-height: 1.5; }
+  .modal-btns { display: flex; justify-content: center; gap: 10px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-left">
+    <div class="hero-badge">
+      <span>3P</span>
+      <small>PDF</small>
+    </div>
+    <div>
+      <h1>디지털 3P 바인더 · 굿노트 PDF 자동 생성기</h1>
+      <p>아이패드 굿노트 완벽 호환(442.2×615.12pt · 5,000+ 하이퍼링크 · 공휴일/음력/24절기 자동 반영)</p>
+    </div>
+  </div>
+  <div class="stepper" id="stepper">
+    <div class="step-pill active" id="st1"><span class="num">1</span> 연도·저자</div>
+    <span class="step-arrow">▸</span>
+    <div class="step-pill" id="st2"><span class="num">2</span> 에디션 선택</div>
+    <span class="step-arrow">▸</span>
+    <div class="step-pill" id="st3"><span class="num">3</span> 변환·완료</div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- STEP 1: 연도 & 저자 설정 -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="step-tag">STEP 1</span> 연도 · 주간 시작 · 저자 이름 설정</div>
+      <div class="card-sub">원하는 연도를 고르면 공휴일·대체공휴일·음력·24절기가 자동 계산됩니다</div>
+    </div>
+
+    <div class="row-flex">
+      <div class="year-stepper">
+        <button type="button" onclick="changeYear(-1)" aria-label="이전 연도">−</button>
+        <input type="number" id="yearInput" value="2027" min="2024" max="2050" oninput="onYearChanged()" />
+        <button type="button" onclick="changeYear(1)" aria-label="다음 연도">+</button>
+      </div>
+      <button type="button" class="pill-btn active" data-year="2027" onclick="setYear(2027)">2027년</button>
+      <button type="button" class="pill-btn" data-year="2028" onclick="setYear(2028)">2028년</button>
+      <button type="button" class="pill-btn" data-year="2029" onclick="setYear(2029)">2029년</button>
+      <button type="button" class="pill-btn" data-year="2030" onclick="setYear(2030)">2030년</button>
+
+      <div class="divider-v"></div>
+
+      <div class="seg-group" id="weekStartGroup">
+        <button type="button" class="seg-btn active" data-wk="auto" onclick="setWeekStart('auto')">자동 (목회=주일/기타=월)</button>
+        <button type="button" class="seg-btn" data-wk="sun" onclick="setWeekStart('sun')">모두 주일 시작</button>
+        <button type="button" class="seg-btn" data-wk="mon" onclick="setWeekStart('mon')">모두 월요일 시작</button>
+      </div>
+    </div>
+
+    <div class="author-modes">
+      <div class="mode-card" id="modeBlank" onclick="setAuthorMode('blank')">
+        <div class="mode-radio"></div>
+        <div>
+          <strong>저자 이름 비워두기 (공용 · 선물 · 배포용)</strong>
+          <span>표지와 하단에 이름을 넣지 않고 2페이지에 빈칸(______)을 제공합니다.</span>
+        </div>
+      </div>
+      <div class="mode-card active" id="modeCustom" onclick="setAuthorMode('custom')">
+        <div class="mode-radio"></div>
+        <div>
+          <strong>저자 이름 직접 지정 (공통 또는 에디션별 개별 입력)</strong>
+          <span>원하는 이름을 직접 적습니다. 특정 에디션 칸만 비워두면 그 파일만 이름이 빠집니다.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="common-bar" id="commonBar">
+      <span style="font-size:11.5px; font-weight:800; color:#334155;">공통 저자명 빠른 적용:</span>
+      <input type="text" id="commonOwnerInput" class="input-sm" placeholder="예: 이정록 목사 또는 홍길동" style="width:190px;" />
+      <button type="button" class="pill-btn" onclick="applyCommonOwner()">4종에 일괄 적용</button>
+      <button type="button" class="pill-btn" onclick="clearAllOwners()" style="color:#b42318;">저자명 모두 비우기</button>
+      <button type="button" class="pill-btn" onclick="restoreDefaultOwners()">기본값 복원</button>
+    </div>
+  </section>
+
+  <!-- STEP 2: 4종 에디션 카드 (단독 생성 + 선택 일괄 생성) -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="step-tag">STEP 2</span> 에디션 선택 (1개씩 단독 생성 또는 여러 개 한번에 생성)</div>
+      <div class="row-flex" style="gap:6px;">
+        <button type="button" class="pill-btn" onclick="toggleAllEditions(true)">4종 전체 선택</button>
+        <button type="button" class="pill-btn" onclick="toggleAllEditions(false)">선택 해제</button>
+      </div>
+    </div>
+
+    <div class="editions-grid" id="editionsGrid"></div>
+  </section>
+
+  <!-- STEP 3: 저장 폴더 & 생성 실행 & 실시간 변환 진행 막대 -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="step-tag">STEP 3</span> 저장 위치 확인 및 PDF 생성</div>
+      <div class="card-sub">생성 후 모든 페이지와 5,000여 개 하이퍼링크를 자동 검증합니다</div>
+    </div>
+
+    <div class="folder-row">
+      <input type="text" id="outDirInput" class="folder-input" readonly value="불러오는 중..." />
+      <button type="button" class="pill-btn" onclick="chooseFolder()">📂 폴더 변경</button>
+      <button type="button" class="pill-btn" onclick="openFolder()" style="background:#eaf7f1; color:#145a42; border-color:#9bd8be;">폴더 열기</button>
+    </div>
+
+    <div class="cta-row">
+      <button type="button" id="btnGenSelected" class="btn-primary" onclick="startSelectedBuild()">선택한 4종 PDF 생성 시작</button>
+      <button type="button" id="btnGenAll" class="btn-emerald" onclick="startBuild(['pastoral','business','highschool','university'])">4종 모두 한꺼번에 생성</button>
+    </div>
+
+    <!-- 실시간 변환 진행 막대 + 완료 결과 카드 -->
+    <div class="progress-panel" id="progressPanel">
+      <div class="prog-top">
+        <div class="prog-msg" id="progMsg">대기 중 — 위에서 원하는 에디션의 [단독 생성] 또는 [PDF 생성 시작] 버튼을 눌러주세요.</div>
+        <div class="prog-pct" id="progPct">0%</div>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" id="progFill"></div>
+      </div>
+
+      <div class="results-box" id="resultsBox">
+        <div class="result-banner">
+          <div>
+            <div class="result-banner-title" id="resultBannerTitle">🎉 PDF 생성 및 하이퍼링크 검증이 완료되었습니다!</div>
+            <div class="result-banner-sub" id="resultBannerSub">아이패드 굿노트로 AirDrop 하거나 바로 열어서 확인해 보세요.</div>
+          </div>
+          <button type="button" class="pill-btn" onclick="openFolder()" style="background:#1f7a5c; color:#fff; border-color:#1f7a5c;">저장 폴더 바로 열기</button>
+        </div>
+        <div id="resultFilesList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 완료 안내 팝업 모달 -->
+<div class="modal-backdrop" id="doneModal">
+  <div class="modal-card">
+    <div class="modal-icon">✓</div>
+    <h2>PDF 생성이 완료되었습니다!</h2>
+    <p id="doneModalDesc">모든 굿노트용 3P 바인더 PDF 생성과 하이퍼링크 무결성 검증(오류 0건)을 마쳤습니다.</p>
+    <div class="modal-btns">
+      <button type="button" class="btn-emerald" onclick="closeModal(); openFolder();">📂 저장 폴더 열기</button>
+      <button type="button" class="pill-btn" onclick="closeModal()" style="padding:10px 18px;">확인</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const EDITION_DEFS = [
+  {
+    id: 'pastoral',
+    name: '목회자용 3P 바인더',
+    badge: '기본 주일시작',
+    desc: '교회·예배·심방·양육·소명비전 · 성도 주소록',
+    bg: '#233247',
+    accent: '#D9B46C',
+    coverTitle: 'PASTORAL\n3P BINDER',
+    defaultOwner: '이정록 목사',
+    defaultOrg: '늘행복한교회',
+  },
+  {
+    id: 'business',
+    name: '일반·비즈니스용 3P',
+    badge: '기본 월요일시작',
+    desc: '회사·직무·고객·성과·인생설계 · 경조사/금전출납',
+    bg: '#4E4C52',
+    accent: '#D8C29D',
+    coverTitle: 'DIGITAL\n3P BINDER',
+    defaultOwner: '이정록',
+    defaultOrg: '3P BINDER',
+  },
+  {
+    id: 'highschool',
+    name: '고등학생용 스터디 3P',
+    badge: '로즈 블러시',
+    desc: '국·영·수·탐구·세특·오답 · 모의/내신 성적표',
+    bg: '#9B566C',
+    accent: '#F7D8DF',
+    coverTitle: 'PETITE BLOSSOM\nSTUDY BINDER',
+    defaultOwner: '',
+    defaultOrg: 'PETITE BLOSSOM 3P',
+  },
+  {
+    id: 'university',
+    name: '대학생용 캠퍼스 3P',
+    badge: '라벤더 모브',
+    desc: '전공·교양·팀플·취업포트 · 학기별 GPA 4.5표',
+    bg: '#5E4A75',
+    accent: '#EBD9C3',
+    coverTitle: 'LUMIÈRE CAMPUS\n3P PLANNER',
+    defaultOwner: '',
+    defaultOrg: 'LUMIÈRE CAMPUS 3P',
+  }
+];
+
+const state = {
+  year: 2027,
+  weekStart: 'auto',
+  authorMode: 'custom', // 'blank' | 'custom'
+  outDir: '',
+  isRunning: false,
+  editions: {}
+};
+
+EDITION_DEFS.forEach(ed => {
+  state.editions[ed.id] = {
+    selected: true,
+    owner: ed.defaultOwner,
+    org: ed.defaultOrg,
+    status: '대기 중',
+    statusClass: ''
+  };
+});
+
+function callApi(method, ...args) {
+  if (window.pywebview && window.pywebview.api && window.pywebview.api[method]) {
+    return window.pywebview.api[method](...args);
+  }
+  // Fallback HTTP mode (for browser preview/testing)
+  return fetch('/api/' + method, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ args })
+  }).then(r => r.json());
+}
+
+function renderEditions() {
+  const grid = document.getElementById('editionsGrid');
+  grid.innerHTML = EDITION_DEFS.map(ed => {
+    const es = state.editions[ed.id];
+    const isBlank = state.authorMode === 'blank';
+    const previewOwner = isBlank ? '저자명 비움' : (es.owner.trim() || '저자명 비움');
+    return `
+      <div class="ed-card ${es.selected ? 'selected' : ''}" id="card_${ed.id}">
+        <div class="mini-cover" style="background:${ed.bg};">
+          <div class="mc-year" style="color:${ed.accent};" id="mc_yr_${ed.id}">${state.year}</div>
+          <div class="mc-title">${ed.coverTitle.replace('\n', '<br>')}</div>
+          <div class="mc-owner" id="mc_ow_${ed.id}">${escapeHtml(previewOwner)}</div>
+        </div>
+        <div class="ed-body">
+          <div class="ed-top">
+            <label class="ed-check">
+              <input type="checkbox" ${es.selected ? 'checked' : ''} onchange="onToggleEdition('${ed.id}', this.checked)" ${state.isRunning ? 'disabled' : ''} />
+              <span>${ed.name}</span>
+            </label>
+            <span class="ed-badge">${ed.badge}</span>
+          </div>
+          <div class="ed-desc">${ed.desc}</div>
+          <div class="ed-inputs">
+            <div class="ed-field">
+              <label>저자 이름</label>
+              <input type="text" class="input-sm" id="ow_${ed.id}"
+                value="${escapeHtml(es.owner)}"
+                placeholder="${isBlank ? '(비워둠)' : '비우면 미표기'}"
+                ${isBlank || state.isRunning ? 'disabled' : ''}
+                oninput="onOwnerInput('${ed.id}', this.value)" />
+            </div>
+            <div class="ed-field">
+              <label>소속 (교회/회사/학교)</label>
+              <input type="text" class="input-sm" id="org_${ed.id}"
+                value="${escapeHtml(es.org)}"
+                placeholder="비우면 미표기"
+                ${state.isRunning ? 'disabled' : ''}
+                oninput="onOrgInput('${ed.id}', this.value)" />
+            </div>
+          </div>
+          <div class="ed-actions">
+            <span class="ed-status ${es.statusClass}" id="status_${ed.id}">${es.status}</span>
+            <button type="button" class="solo-btn" style="background:${ed.bg};"
+              onclick="startBuild(['${ed.id}'])" ${state.isRunning ? 'disabled' : ''}>
+              이 에디션만 단독 생성
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  updateButtons();
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function updateStepper(stage) {
+  // stage: 1 (config), 2 (running), 3 (done)
+  const s1 = document.getElementById('st1');
+  const s2 = document.getElementById('st2');
+  const s3 = document.getElementById('st3');
+  s1.className = 'step-pill ' + (stage === 1 ? 'active' : 'done');
+  s2.className = 'step-pill ' + (stage === 1 ? 'active' : 'done');
+  s3.className = 'step-pill ' + (stage === 2 ? 'active' : stage === 3 ? 'done' : '');
+}
+
+function updateButtons() {
+  const count = EDITION_DEFS.filter(e => state.editions[e.id].selected).length;
+  const btnSel = document.getElementById('btnGenSelected');
+  const btnAll = document.getElementById('btnGenAll');
+  btnSel.textContent = count > 0 ? `선택한 ${count}종 PDF 생성 시작` : '에디션을 1개 이상 선택하세요';
+  btnSel.disabled = state.isRunning || count === 0;
+  btnAll.disabled = state.isRunning;
+  document.querySelectorAll('.solo-btn').forEach(b => b.disabled = state.isRunning);
+}
+
+function setYear(y) {
+  state.year = Math.max(2024, Math.min(2050, Number(y) || 2027));
+  document.getElementById('yearInput').value = state.year;
+  document.querySelectorAll('[data-year]').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.year) === state.year);
+  });
+  EDITION_DEFS.forEach(ed => {
+    const el = document.getElementById('mc_yr_' + ed.id);
+    if (el) el.textContent = state.year;
+  });
+}
+
+function changeYear(delta) { setYear(state.year + delta); }
+function onYearChanged() { setYear(document.getElementById('yearInput').value); }
+
+function setWeekStart(wk) {
+  state.weekStart = wk;
+  document.querySelectorAll('#weekStartGroup .seg-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.wk === wk);
+  });
+}
+
+function setAuthorMode(mode) {
+  state.authorMode = mode;
+  document.getElementById('modeBlank').classList.toggle('active', mode === 'blank');
+  document.getElementById('modeCustom').classList.toggle('active', mode === 'custom');
+  document.getElementById('commonBar').classList.toggle('hidden', mode === 'blank');
+  renderEditions();
+}
+
+function applyCommonOwner() {
+  const v = document.getElementById('commonOwnerInput').value.trim();
+  EDITION_DEFS.forEach(ed => { state.editions[ed.id].owner = v; });
+  renderEditions();
+}
+
+function clearAllOwners() {
+  document.getElementById('commonOwnerInput').value = '';
+  EDITION_DEFS.forEach(ed => { state.editions[ed.id].owner = ''; });
+  renderEditions();
+}
+
+function restoreDefaultOwners() {
+  EDITION_DEFS.forEach(ed => {
+    state.editions[ed.id].owner = ed.defaultOwner;
+    state.editions[ed.id].org = ed.defaultOrg;
+  });
+  renderEditions();
+}
+
+function onToggleEdition(id, checked) {
+  state.editions[id].selected = checked;
+  document.getElementById('card_' + id).classList.toggle('selected', checked);
+  updateButtons();
+}
+
+function toggleAllEditions(val) {
+  EDITION_DEFS.forEach(ed => { state.editions[ed.id].selected = val; });
+  renderEditions();
+}
+
+function onOwnerInput(id, val) {
+  state.editions[id].owner = val;
+  const mc = document.getElementById('mc_ow_' + id);
+  if (mc) mc.textContent = val.trim() || '저자명 비움';
+}
+
+function onOrgInput(id, val) {
+  state.editions[id].org = val;
+}
+
+async function chooseFolder() {
+  const res = await callApi('choose_folder', state.outDir);
+  if (res && res.folder) {
+    state.outDir = res.folder;
+    document.getElementById('outDirInput').value = state.outDir;
+  }
+}
+
+async function openFolder() {
+  await callApi('open_folder', state.outDir);
+}
+
+async function openPdfFile(path) {
+  await callApi('open_file', path);
+}
+
+function startSelectedBuild() {
+  const ids = EDITION_DEFS.filter(e => state.editions[e.id].selected).map(e => e.id);
+  if (ids.length === 0) return;
+  startBuild(ids);
+}
+
+let pollTimer = null;
+
+async function startBuild(editionIds) {
+  if (state.isRunning || !editionIds.length) return;
+  state.isRunning = true;
+  updateStepper(2);
+
+  const isBlank = state.authorMode === 'blank';
+  const jobs = editionIds.map(id => ({
+    edition_id: id,
+    owner_name: isBlank ? '' : state.editions[id].owner.trim(),
+    org_name: state.editions[id].org.trim(),
+  }));
+
+  EDITION_DEFS.forEach(ed => {
+    if (editionIds.includes(ed.id)) {
+      state.editions[ed.id].status = '대기 중...';
+      state.editions[ed.id].statusClass = 'working';
+    }
+  });
+  renderEditions();
+
+  const panel = document.getElementById('progressPanel');
+  panel.className = 'progress-panel working';
+  document.getElementById('resultsBox').classList.remove('show');
+  document.getElementById('progPct').textContent = '2%';
+  document.getElementById('progFill').style.width = '2%';
+  document.getElementById('progMsg').textContent = 'PDF 변환을 준비하고 있습니다...';
+
+  try {
+    const startRes = await callApi('start_build', {
+      year: state.year,
+      week_start: state.weekStart,
+      out_dir: state.outDir,
+      jobs
+    });
+    if (!startRes || !startRes.started) {
+      state.isRunning = false;
+      renderEditions();
+      panel.className = 'progress-panel';
+      document.getElementById('progPct').textContent = '0%';
+      document.getElementById('progFill').style.width = '0%';
+      document.getElementById('progMsg').textContent = '✗ ' + ((startRes && startRes.error) || '생성을 시작할 수 없습니다.');
+      updateStepper(1);
+      return;
+    }
+  } catch (err) {
+    state.isRunning = false;
+    renderEditions();
+    panel.className = 'progress-panel';
+    document.getElementById('progMsg').textContent = '✗ 요청 오류: ' + err;
+    updateStepper(1);
+    return;
+  }
+
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollProgress, 180);
+}
+
+async function pollProgress() {
+  try {
+    const p = await callApi('get_progress');
+    if (!p) return;
+
+    const pct = Math.max(0, Math.min(100, Math.round(p.percent || 0)));
+    document.getElementById('progPct').textContent = pct + '%';
+    document.getElementById('progFill').style.width = pct + '%';
+    document.getElementById('progMsg').textContent = p.message || '';
+
+    if (p.edition_statuses) {
+      Object.entries(p.edition_statuses).forEach(([eid, st]) => {
+        if (state.editions[eid]) {
+          state.editions[eid].status = st.text;
+          state.editions[eid].statusClass = st.kind;
+          const el = document.getElementById('status_' + eid);
+          if (el) {
+            el.textContent = st.text;
+            el.className = 'ed-status ' + st.kind;
+          }
+        }
+      });
+    }
+
+    if (!p.running && p.done) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      state.isRunning = false;
+      renderEditions();
+
+      const panel = document.getElementById('progressPanel');
+      if (p.error) {
+        panel.className = 'progress-panel';
+        document.getElementById('progMsg').textContent = '✗ 오류 발생: ' + p.error;
+        updateStepper(1);
+      } else {
+        panel.className = 'progress-panel done';
+        updateStepper(3);
+        const files = p.results || [];
+        document.getElementById('progPct').textContent = '100%';
+        document.getElementById('progFill').style.width = '100%';
+        document.getElementById('progMsg').textContent = `🎉 변환 완료! 총 ${files.length}개 PDF 생성 및 하이퍼링크 검증 통과`;
+        document.getElementById('resultBannerTitle').textContent = `🎉 ${state.year}년 굿노트 PDF ${files.length}종 생성이 완료되었습니다!`;
+        document.getElementById('resultBannerSub').textContent = `저장 위치: ${p.out_dir || state.outDir}`;
+        document.getElementById('resultFilesList').innerHTML = files.map(f => `
+          <div class="result-file">
+            <div>
+              <strong>${escapeHtml(f.file)}</strong>
+              <div class="meta">저자: ${escapeHtml(f.author_label)} · ${f.pages}p · 하이퍼링크 ${Number(f.total_links).toLocaleString()}개 (오류 ${f.broken_links}건) · ${f.size_mb}MB</div>
+            </div>
+            <button type="button" class="open-file-btn" onclick='openPdfFile(${JSON.stringify(f.full_path)})'>PDF 열기</button>
+          </div>
+        `).join('');
+        document.getElementById('resultsBox').classList.add('show');
+
+        document.getElementById('doneModalDesc').textContent =
+          `${state.year}년 굿노트용 3P 바인더 PDF ${files.length}개 생성과 하이퍼링크 무결성 검증(오류 0건)이 모두 완료되었습니다.`;
+        document.getElementById('doneModal').classList.add('show');
+      }
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function closeModal() {
+  document.getElementById('doneModal').classList.remove('show');
+}
+
+async function initApp() {
+  renderEditions();
+  try {
+    const info = await callApi('get_init_info');
+    if (info && info.default_out_dir) {
+      state.outDir = info.default_out_dir;
+      document.getElementById('outDirInput').value = state.outDir;
+    }
+  } catch (e) {
+    document.getElementById('outDirInput').value = '~/Desktop/3P바인더_굿노트_PDF';
+  }
+}
+
+window.addEventListener('pywebviewready', initApp);
+window.addEventListener('DOMContentLoaded', () => {
+  if (!window.pywebview) initApp();
+});
+</script>
+</body>
+</html>

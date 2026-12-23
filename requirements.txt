@@ -2,4 +2,5 @@ reportlab>=4.2,<5
 pymupdf>=1.24.0
 korean-lunar-calendar>=0.3.1
 pillow>=10.0.0
+pywebview>=5.0.0
 pyinstaller>=6.0.0

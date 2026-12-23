@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Cross-platform PyInstaller spec for macOS (.app) & Windows (.exe)."""
+"""Cross-platform PyInstaller spec for macOS (.app via WKWebView) & Windows (.exe via Edge WebView2)."""
 import sys
 from pathlib import Path
 
@@ -12,16 +12,18 @@ a = Analysis(
     binaries=[],
     datas=[
         (str(ROOT / "assets" / "fonts"), "assets/fonts"),
+        (str(ROOT / "assets" / "ui"), "assets/ui"),
     ],
     hiddenimports=[
         "korean_lunar_calendar",
         "fitz",
+        "webview",
         "reportlab.graphics.barcode",
     ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=["tkinter", "_tkinter"],
     noarchive=False,
 )
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
@@ -54,12 +56,11 @@ if sys.platform == "darwin":
         icon=None,
         bundle_identifier="com.3pbinder.pdfgenerator",
         info_plist={
-            "CFBundleShortVersionString": "1.0.0",
+            "CFBundleShortVersionString": "2.0.0",
             "NSHighResolutionCapable": True,
         },
     )
 else:
-    # Windows single-file standalone .exe
     exe = EXE(
         pyz,
         a.scripts,
