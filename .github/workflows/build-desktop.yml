@@ -1,0 +1,47 @@
+name: Build macOS & Windows 3P Binder PDF Generator
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Build Windows standalone .exe
+        run: pyinstaller --clean --noconfirm 3p_generator.spec
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3P바인더_PDF생성기-Windows-exe
+          path: dist/3P바인더_PDF생성기.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Build macOS .app bundle
+        run: pyinstaller --clean --noconfirm 3p_generator.spec
+      - name: Zip macOS .app
+        run: ditto -c -k --sequesterRsrc --keepParent "dist/3P바인더_PDF생성기.app" "dist/3P바인더_PDF생성기-macOS.zip"
+      - name: Upload macOS app
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3P바인더_PDF생성기-macOS-app
+          path: dist/3P바인더_PDF생성기-macOS.zip
